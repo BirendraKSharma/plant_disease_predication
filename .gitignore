@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+plant-disease/
+yolo11x_leaf.pt
+
+upload_to_hf.py

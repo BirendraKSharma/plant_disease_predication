@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaf Disease Classifier</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background-color: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background-color: #f0f4ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area p {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #imagePreview {
+            display: none;
+            max-width: 100%;
+            max-height: 300px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .step {
+            margin-bottom: 20px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+
+        .step h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .step.passed {
+            border-left-color: #10b981;
+            background-color: #f0fdf4;
+        }
+
+        .step.failed {
+            border-left-color: #ef4444;
+            background-color: #fef2f2;
+        }
+
+        .step.skipped {
+            border-left-color: #f59e0b;
+            background-color: #fffbf0;
+        }
+
+        .step-status {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .badge-pass {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-fail {
+            background-color: #fee2e2;
+            color: #7f1d1d;
+        }
+
+        .badge-skip {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .disease-info {
+            margin-top: 10px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 25px;
+            background-color: #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+            transition: width 0.3s ease;
+        }
+
+        .error {
+            background-color: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #7f1d1d;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        .success {
+            background-color: #d1fae5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍃 Leaf Disease Classifier</h1>
+
+        <div class="upload-area" id="uploadArea">
+            <p>📁 Drag and drop your image here or click to select</p>
+            <p style="font-size: 12px; color: #999;">Supported formats: JPG, PNG, BMP, GIF</p>
+            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.bmp,.gif">
+        </div>
+
+        <img id="imagePreview" alt="Preview">
+
+        <button class="btn" id="predictBtn" onclick="predictImage()">Analyze Image</button>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Processing your image...</p>
+        </div>
+
+        <div class="results" id="results">
+            <div id="step1Result"></div>
+            <div id="step2Result"></div>
+            <div id="errorMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const predictBtn = document.getElementById('predictBtn');
+        let selectedFile = null;
+
+        // Upload area listeners
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                imagePreview.style.display = 'block';
+                results.style.display = 'none';
+                predictBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+            predictBtn.textContent = 'Analyze Image';
+        }
+
+        async function predictImage() {
+            if (!selectedFile) {
+                alert('Please select an image first');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            predictBtn.disabled = true;
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    displayError(data.detail || 'An error occurred');
+                    return;
+                }
+
+                displayResults(data);
+            } catch (error) {
+                displayError(`Network error: ${error.message}`);
+            } finally {
+                loading.style.display = 'none';
+                predictBtn.disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            results.style.display = 'block';
+            let html = '';
+
+            // Step 1: Leaf Detection
+            const step1 = data.step1_result;
+            const step1Class = step1.passed ? 'passed' : 'failed';
+            const step1Badge = step1.passed ? 'badge-pass' : 'badge-fail';
+            const step1Status = step1.passed ? '✓ PASSED' : '✗ FAILED';
+
+            html += `
+                <div class="step ${step1Class}">
+                    <h3>${step1.step}</h3>
+                    <div class="step-status">
+                        <span class="status-badge ${step1Badge}">${step1Status}</span>
+                    </div>
+                    <p><strong>Message:</strong> ${step1.message}</p>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${step1.confidence * 100}%">
+                            ${(step1.confidence * 100).toFixed(1)}%
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Step 2: Disease Classification
+            const step2 = data.step2_result;
+            if (step2.skipped) {
+                html += `
+                    <div class="step skipped">
+                        <h3>${step2.step}</h3>
+                        <div class="step-status">
+                            <span class="status-badge badge-skip">⊘ SKIPPED</span>
+                        </div>
+                        <p><strong>Reason:</strong> ${step2.reason}</p>
+                    </div>
+                `;
+            } else if (step2.error) {
+                html += `
+                    <div class="step failed">
+                        <h3>${step2.step}</h3>
+                        <div class="step-status">
+                            <span class="status-badge badge-fail">✗ ERROR</span>
+                        </div>
+                        <p><strong>Error:</strong> ${step2.error}</p>
+                    </div>
+                `;
+            } else {
+                const step2Class = step2.confidence >= 0.70 ? 'passed' : 'skipped';
+                const step2Badge = step2.confidence >= 0.70 ? 'badge-pass' : 'badge-skip';
+                const step2Status = step2.confidence >= 0.70 ? '✓ HIGH CONFIDENCE' : '⚠ LOW CONFIDENCE';
+
+                html += `
+                    <div class="step ${step2Class}">
+                        <h3>${step2.step}</h3>
+                        <div class="step-status">
+                            <span class="status-badge ${step2Badge}">${step2Status}</span>
+                        </div>
+                        <p><strong>Disease:</strong> ${step2.disease}</p>
+                        <p><strong>Status:</strong> ${step2.status}</p>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${step2.confidence * 100}%">
+                                ${(step2.confidence * 100).toFixed(1)}%
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('step1Result').innerHTML = html;
+        }
+
+        function displayError(message) {
+            results.style.display = 'block';
+            document.getElementById('step1Result').innerHTML = `
+                <div class="error">
+                    <strong>Error:</strong> ${message}
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
